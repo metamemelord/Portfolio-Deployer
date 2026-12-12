@@ -16,7 +16,7 @@ http {
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
 
-    # Reject requests for unrelated hostnames.
+    # Complete TLS before checking the host, since IP clients may omit SNI.
     server {
         listen ${NGINX_HTTP_PORT} default_server;
         listen [::]:${NGINX_HTTP_PORT} default_server;
@@ -25,16 +25,15 @@ http {
         listen ${NGINX_PORT} quic reuseport default_server;
         listen [::]:${NGINX_PORT} quic reuseport default_server;
 
-        ssl_reject_handshake on;
         return 421;
     }
 
-    # Redirect cleartext requests for the domain and its subdomains to HTTPS.
+    # Redirect cleartext requests for the domain and loopback hostnames to HTTPS.
     server {
         listen ${NGINX_HTTP_PORT};
         listen [::]:${NGINX_HTTP_PORT};
 
-        server_name .${PORTFOLIO_DOMAIN};
+        server_name .${PORTFOLIO_DOMAIN} localhost 127.0.0.1;
 
         return 301 https://${NGINX_HTTPS_REDIRECT_AUTHORITY}$request_uri;
     }

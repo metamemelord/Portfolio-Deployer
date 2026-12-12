@@ -8,6 +8,7 @@ Set `PORTFOLIO_DOMAIN` to the bare domain, such as `example.com`. When enabled, 
 | `api.example.com` with an exact `server_name` for a registered API | `API_URL` |
 | `example.com` (the DNS apex, written `@` in a zone file) with Portfolio enabled | `PORTFOLIO_URL` |
 | Any other hostname matching `*.example.com` with Portfolio enabled | `PORTFOLIO_URL` |
+| `localhost` or `127.0.0.1` | `PORTFOLIO_URL` if Portfolio is enabled, otherwise `MCP_URL` if MCP is enabled |
 
 Export `PORTFOLIO_NAME` and `PORTFOLIO_URL` to enable Portfolio. Export `MCP_NAME` and `MCP_URL` to enable MCP. The name variables are labels for the generated config. Leave a service's name variable unset to omit its block and skip its URL requirement. When only Portfolio is enabled, `mcp.example.com` is covered by the Portfolio wildcard unless an added service claims that exact hostname.
 
@@ -50,4 +51,4 @@ NGINX's `*.example.com` also matches nested names such as `app.team.example.com`
 
 The renderer reads all `services.d/*.conf.template` files and adds their server blocks inside `http`. Each `${UPPERCASE_VARIABLE}` used in an included template must be set and nonempty. The shared requirements are `PORTFOLIO_DOMAIN`, `NGINX_SSL_CERT_PATH`, and `NGINX_SSL_KEY_PATH`. `NGINX_HTTP_PORT` defaults to `80` for redirects and `NGINX_PORT` defaults to `443` for HTTPS and HTTP/3.
 
-Added services inherit the shared TLS settings, HTTP/1.1 proxy settings, and forwarded headers. The existing port `NGINX_HTTP_PORT` redirect covers the apex and its subdomains. Keep `default_server` and QUIC `reuseport` on the listeners in the main template.
+Added services inherit the shared TLS settings, HTTP/1.1 proxy settings, and forwarded headers. The `NGINX_HTTP_PORT` redirect covers the apex, its subdomains, `localhost`, and `127.0.0.1`. For HTTPS certificate validation on loopback, the PEM certificate needs a DNS SAN for `localhost` and an IP SAN for `127.0.0.1`. Keep `default_server` and QUIC `reuseport` on the listeners in the main template.

@@ -8,7 +8,7 @@
         http2 on;
         http3 on;
 
-        server_name ${PORTFOLIO_DOMAIN} *.${PORTFOLIO_DOMAIN};
+        server_name ${PORTFOLIO_DOMAIN} *.${PORTFOLIO_DOMAIN} localhost 127.0.0.1;
 
         add_header Alt-Svc 'h3=":${NGINX_PORT}"; ma=86400' always;
         add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;

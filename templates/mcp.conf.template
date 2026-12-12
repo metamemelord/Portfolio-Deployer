@@ -8,7 +8,7 @@
         http2 on;
         http3 on;
 
-        server_name mcp.${PORTFOLIO_DOMAIN};
+        server_name ${NGINX_MCP_SERVER_NAMES};
 
         add_header Alt-Svc 'h3=":${NGINX_PORT}"; ma=86400' always;
         add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
