@@ -1,0 +1,63 @@
+#!/bin/sh
+set -eu
+
+: "${PORTFOLIO_NAME:?Set PORTFOLIO_NAME}" \
+  "${PORTFOLIO_URL:?Set PORTFOLIO_URL}" \
+  "${PORTFOLIO_DOMAIN:?Set PORTFOLIO_DOMAIN}" \
+  "${MCP_NAME:?Set MCP_NAME}" \
+  "${MCP_URL:?Set MCP_URL}" \
+  "${NGINX_SSL_CERT_PATH:?Set NGINX_SSL_CERT_PATH}" \
+  "${NGINX_SSL_KEY_PATH:?Set NGINX_SSL_KEY_PATH}" \
+  "${NGINX_HTTP_PORT:?Set NGINX_HTTP_PORT}" \
+  "${NGINX_PORT:?Set NGINX_PORT}"
+
+case "$PORTFOLIO_DOMAIN" in
+    .*|*.|*..*|*[!a-zA-Z0-9.-]*)
+        printf '%s\n' 'Set PORTFOLIO_DOMAIN to a bare domain such as example.com.' >&2
+        exit 1
+        ;;
+esac
+
+export NGINX_HTTPS_REDIRECT_AUTHORITY='$host:'"$NGINX_PORT"
+if [ "$NGINX_PORT" = 443 ]; then
+    NGINX_HTTPS_REDIRECT_AUTHORITY='$host'
+fi
+
+# Optional server blocks belong in services.d/*.conf.template beside this script.
+template_dir=$(dirname "$0")
+set -- "$template_dir"/services.d/*.conf.template
+if [ ! -e "$1" ]; then
+    set --
+fi
+
+# Render all files before emitting the config and preserve NGINX request variables.
+awk '
+    {
+        if (FILENAME == main_template && $0 == "    ${NGINX_EXTRA_SERVER_BLOCKS}") {
+            config = config extra_servers
+            next
+        }
+        remaining = $0
+        rendered = ""
+        while (match(remaining, /\$\{[A-Z_][A-Z0-9_]*\}/)) {
+            name = substr(remaining, RSTART + 2, RLENGTH - 3)
+            if (!(name in ENVIRON) || ENVIRON[name] == "") {
+                print FILENAME ": Set " name | "cat >&2"
+                failed = 1
+                exit 1
+            }
+            rendered = rendered substr(remaining, 1, RSTART - 1) ENVIRON[name]
+            remaining = substr(remaining, RSTART + RLENGTH)
+        }
+        if (FILENAME == main_template) {
+            config = config rendered remaining "\n"
+        } else {
+            extra_servers = extra_servers rendered remaining "\n"
+        }
+    }
+    END {
+        if (!failed) {
+            printf "%s", config
+        }
+    }
+' main_template="$template_dir/nginx.conf.template" "$@" "$template_dir/nginx.conf.template"
