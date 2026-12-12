@@ -9,7 +9,7 @@ http {
     ssl_session_cache shared:SSL:10m;
     ssl_session_timeout 1d;
 
-    # Both backends receive plain HTTP/1.1 with the original client scheme.
+    # Backends receive plain HTTP/1.1 with the original client scheme.
     proxy_http_version 1.1;
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
@@ -39,45 +39,5 @@ http {
         return 301 https://${NGINX_HTTPS_REDIRECT_AUTHORITY}$request_uri;
     }
 
-    # The exact ${MCP_NAME} hostname takes priority over the portfolio wildcard.
-    server {
-        listen ${NGINX_PORT} ssl;
-        listen [::]:${NGINX_PORT} ssl;
-        listen ${NGINX_PORT} quic;
-        listen [::]:${NGINX_PORT} quic;
-
-        http2 on;
-        http3 on;
-
-        server_name mcp.${PORTFOLIO_DOMAIN};
-
-        add_header Alt-Svc 'h3=":${NGINX_PORT}"; ma=86400' always;
-        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
-
-        location / {
-            proxy_pass "${MCP_URL}";
-        }
-    }
-
-    # ${PORTFOLIO_NAME} serves the apex and unmatched subdomains.
-    server {
-        listen ${NGINX_PORT} ssl;
-        listen [::]:${NGINX_PORT} ssl;
-        listen ${NGINX_PORT} quic;
-        listen [::]:${NGINX_PORT} quic;
-
-        http2 on;
-        http3 on;
-
-        server_name ${PORTFOLIO_DOMAIN} *.${PORTFOLIO_DOMAIN};
-
-        add_header Alt-Svc 'h3=":${NGINX_PORT}"; ma=86400' always;
-        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
-
-        location / {
-            proxy_pass "${PORTFOLIO_URL}";
-        }
-    }
-
-    ${NGINX_EXTRA_SERVER_BLOCKS}
+    ${NGINX_SERVER_BLOCKS}
 }

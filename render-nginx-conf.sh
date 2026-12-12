@@ -1,15 +1,12 @@
 #!/bin/sh
 set -eu
 
-: "${PORTFOLIO_NAME:?Set PORTFOLIO_NAME}" \
-  "${PORTFOLIO_URL:?Set PORTFOLIO_URL}" \
-  "${PORTFOLIO_DOMAIN:?Set PORTFOLIO_DOMAIN}" \
-  "${MCP_NAME:?Set MCP_NAME}" \
-  "${MCP_URL:?Set MCP_URL}" \
+: "${PORTFOLIO_DOMAIN:?Set PORTFOLIO_DOMAIN}" \
   "${NGINX_SSL_CERT_PATH:?Set NGINX_SSL_CERT_PATH}" \
-  "${NGINX_SSL_KEY_PATH:?Set NGINX_SSL_KEY_PATH}" \
-  "${NGINX_HTTP_PORT:?Set NGINX_HTTP_PORT}" \
-  "${NGINX_PORT:?Set NGINX_PORT}"
+  "${NGINX_SSL_KEY_PATH:?Set NGINX_SSL_KEY_PATH}"
+
+export NGINX_HTTP_PORT="${NGINX_HTTP_PORT:-80}"
+export NGINX_PORT="${NGINX_PORT:-443}"
 
 case "$PORTFOLIO_DOMAIN" in
     .*|*.|*..*|*[!a-zA-Z0-9.-]*)
@@ -29,12 +26,19 @@ set -- "$template_dir"/services.d/*.conf.template
 if [ ! -e "$1" ]; then
     set --
 fi
+if [ "${PORTFOLIO_NAME+x}" = x ]; then
+    set -- "$template_dir/templates/portfolio.conf.template" "$@"
+fi
+if [ "${MCP_NAME+x}" = x ]; then
+    set -- "$template_dir/templates/mcp.conf.template" "$@"
+fi
 
 # Render all files before emitting the config and preserve NGINX request variables.
 awk '
     {
-        if (FILENAME == main_template && $0 == "    ${NGINX_EXTRA_SERVER_BLOCKS}") {
-            config = config extra_servers
+        sub(/\r$/, "")
+        if (FILENAME == main_template && $0 == "    ${NGINX_SERVER_BLOCKS}") {
+            config = config server_blocks
             next
         }
         remaining = $0
@@ -52,7 +56,7 @@ awk '
         if (FILENAME == main_template) {
             config = config rendered remaining "\n"
         } else {
-            extra_servers = extra_servers rendered remaining "\n"
+            server_blocks = server_blocks rendered remaining "\n"
         }
     }
     END {

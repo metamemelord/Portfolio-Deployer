@@ -1,13 +1,15 @@
 # NGINX service routing
 
-Set `PORTFOLIO_DOMAIN` to the bare domain, such as `example.com`. At that domain, the built-in routes work as follows:
+Set `PORTFOLIO_DOMAIN` to the bare domain, such as `example.com`. When enabled, the built-in services use the following routes:
 
 | Hostname | Backend |
 | --- | --- |
-| `mcp.example.com` | `MCP_URL` |
+| `mcp.example.com` with MCP enabled | `MCP_URL` |
 | `api.example.com` with an exact `server_name` for a registered API | `API_URL` |
-| `example.com` (the DNS apex, written `@` in a zone file) | `PORTFOLIO_URL` |
-| Any other hostname matching `*.example.com` | `PORTFOLIO_URL` |
+| `example.com` (the DNS apex, written `@` in a zone file) with Portfolio enabled | `PORTFOLIO_URL` |
+| Any other hostname matching `*.example.com` with Portfolio enabled | `PORTFOLIO_URL` |
+
+Export `PORTFOLIO_NAME` and `PORTFOLIO_URL` to enable Portfolio. Export `MCP_NAME` and `MCP_URL` to enable MCP. The name variables are labels for the generated config. Leave a service's name variable unset to omit its block and skip its URL requirement. When only Portfolio is enabled, `mcp.example.com` is covered by the Portfolio wildcard unless an added service claims that exact hostname.
 
 NGINX checks exact names before wildcard names, regardless of the order of their server blocks. When multiple leading wildcards match, the longest wins. For example, `*.team.example.com` takes priority over `*.example.com`. Reserve the apex and `mcp.<domain>` for their built-in routes and give each new service a unique exact hostname. [NGINX server name matching](https://nginx.org/en/docs/http/server_names.html)
 
@@ -46,6 +48,6 @@ NGINX's `*.example.com` also matches nested names such as `app.team.example.com`
        nginx -t -c "$(pwd)/nginx.conf.candidate"
    ```
 
-The renderer reads all `services.d/*.conf.template` files and adds their server blocks inside `http`. Each `${UPPERCASE_VARIABLE}` used in a service template must be set and nonempty. The main renderer also requires `PORTFOLIO_DOMAIN`, `PORTFOLIO_NAME`, `PORTFOLIO_URL`, `MCP_NAME`, `MCP_URL`, `NGINX_SSL_CERT_PATH`, `NGINX_SSL_KEY_PATH`, `NGINX_HTTP_PORT`, and `NGINX_PORT`.
+The renderer reads all `services.d/*.conf.template` files and adds their server blocks inside `http`. Each `${UPPERCASE_VARIABLE}` used in an included template must be set and nonempty. The shared requirements are `PORTFOLIO_DOMAIN`, `NGINX_SSL_CERT_PATH`, and `NGINX_SSL_KEY_PATH`. `NGINX_HTTP_PORT` defaults to `80` for redirects and `NGINX_PORT` defaults to `443` for HTTPS and HTTP/3.
 
 Added services inherit the shared TLS settings, HTTP/1.1 proxy settings, and forwarded headers. The existing port `NGINX_HTTP_PORT` redirect covers the apex and its subdomains. Keep `default_server` and QUIC `reuseport` on the listeners in the main template.

@@ -1,0 +1,19 @@
+    # The exact ${MCP_NAME} hostname takes priority over the portfolio wildcard.
+    server {
+        listen ${NGINX_PORT} ssl;
+        listen [::]:${NGINX_PORT} ssl;
+        listen ${NGINX_PORT} quic;
+        listen [::]:${NGINX_PORT} quic;
+
+        http2 on;
+        http3 on;
+
+        server_name mcp.${PORTFOLIO_DOMAIN};
+
+        add_header Alt-Svc 'h3=":${NGINX_PORT}"; ma=86400' always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
+        location / {
+            proxy_pass "${MCP_URL}";
+        }
+    }
