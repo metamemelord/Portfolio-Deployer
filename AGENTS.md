@@ -33,6 +33,7 @@ NGINX's `*.example.com` also matches nested names such as `app.team.example.com`
 
        add_header Alt-Svc 'h3=":${NGINX_PORT}"; ma=86400' always;
        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+       add_header x-nosy-much "gaurav's-nginx-says-hi" always;
 
        location / {
            proxy_pass "${API_URL}";

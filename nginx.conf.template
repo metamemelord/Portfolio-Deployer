@@ -2,6 +2,8 @@
 events {}
 
 http {
+    add_header x-nosy-much "gaurav's-nginx-says-hi" always;
+
     # NGINX loads the certificate chain and matching private key from separate PEM files.
     ssl_certificate "${NGINX_SSL_CERT_PATH}";
     ssl_certificate_key "${NGINX_SSL_KEY_PATH}";
