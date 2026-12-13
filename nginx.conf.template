@@ -28,12 +28,12 @@ http {
         return 421;
     }
 
-    # Redirect cleartext requests for the domain and loopback hostnames to HTTPS.
+    # Redirect cleartext requests for subdomains and loopback hostnames to HTTPS.
     server {
         listen ${NGINX_HTTP_PORT};
         listen [::]:${NGINX_HTTP_PORT};
 
-        server_name .${PORTFOLIO_DOMAIN} localhost 127.0.0.1;
+        server_name *.${PORTFOLIO_DOMAIN} localhost 127.0.0.1;
 
         return 301 https://${NGINX_HTTPS_REDIRECT_AUTHORITY}$request_uri;
     }

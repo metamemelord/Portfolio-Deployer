@@ -1,16 +1,16 @@
 # NGINX service routing
 
-Set `PORTFOLIO_DOMAIN` to the bare domain, such as `example.com`. When enabled, the built-in services use the following routes:
+Set `PORTFOLIO_DOMAIN` to the bare domain, such as `example.com`. The built-in services use the following routes:
 
 | Hostname | Backend |
 | --- | --- |
 | `mcp.example.com` with MCP enabled | `MCP_URL` |
 | `api.example.com` with an exact `server_name` for a registered API | `API_URL` |
-| `example.com` (the DNS apex, written `@` in a zone file) with Portfolio enabled | `PORTFOLIO_URL` |
-| Any other hostname matching `*.example.com` with Portfolio enabled | `PORTFOLIO_URL` |
-| `localhost` or `127.0.0.1` | `PORTFOLIO_URL` if Portfolio is enabled, otherwise `MCP_URL` if MCP is enabled |
+| `example.com` (the DNS apex, written `@` in a zone file) | `PORTFOLIO_URL` |
+| Any unmatched hostname under `*.example.com` | `PORTFOLIO_URL` |
+| `localhost` or `127.0.0.1` | `PORTFOLIO_URL` |
 
-Export `PORTFOLIO_NAME` and `PORTFOLIO_URL` to enable Portfolio. Export `MCP_NAME` and `MCP_URL` to enable MCP. The name variables are labels for the generated config. Leave a service's name variable unset to omit its block and skip its URL requirement. When only Portfolio is enabled, `mcp.example.com` is covered by the Portfolio wildcard unless an added service claims that exact hostname.
+Export `PORTFOLIO_NAME` and `PORTFOLIO_URL` for Portfolio. Export `MCP_NAME` and `MCP_URL` to enable MCP. The name variables are labels for the generated config. Leave `MCP_NAME` empty to omit MCP and skip its URL requirement. When MCP is omitted, `mcp.example.com` is covered by the Portfolio wildcard unless an added service claims that exact hostname.
 
 NGINX checks exact names before wildcard names, regardless of the order of their server blocks. When multiple leading wildcards match, the longest wins. For example, `*.team.example.com` takes priority over `*.example.com`. Reserve the apex and `mcp.<domain>` for their built-in routes and give each new service a unique exact hostname. [NGINX server name matching](https://nginx.org/en/docs/http/server_names.html)
 
@@ -49,6 +49,6 @@ NGINX's `*.example.com` also matches nested names such as `app.team.example.com`
        nginx -t -c "$(pwd)/nginx.conf.candidate"
    ```
 
-The renderer reads all `services.d/*.conf.template` files and adds their server blocks inside `http`. Each `${UPPERCASE_VARIABLE}` used in an included template must be set and nonempty. The shared requirements are `PORTFOLIO_DOMAIN`, `NGINX_SSL_CERT_PATH`, and `NGINX_SSL_KEY_PATH`. `NGINX_HTTP_PORT` defaults to `80` for redirects and `NGINX_PORT` defaults to `443` for HTTPS and HTTP/3.
+The renderer reads all `services.d/*.conf.template` files and adds their server blocks inside `http`. Each `${UPPERCASE_VARIABLE}` used in an included template must be set and nonempty. The required settings are `PORTFOLIO_NAME`, `PORTFOLIO_URL`, `PORTFOLIO_DOMAIN`, `NGINX_SSL_CERT_PATH`, and `NGINX_SSL_KEY_PATH`. `NGINX_HTTP_PORT` defaults to `80` and `NGINX_PORT` defaults to `443` for HTTPS and HTTP/3.
 
-Added services inherit the shared TLS settings, HTTP/1.1 proxy settings, and forwarded headers. The `NGINX_HTTP_PORT` redirect covers the apex, its subdomains, `localhost`, and `127.0.0.1`. For HTTPS certificate validation on loopback, the PEM certificate needs a DNS SAN for `localhost` and an IP SAN for `127.0.0.1`. Keep `default_server` and QUIC `reuseport` on the listeners in the main template.
+Added services inherit the shared TLS settings, HTTP/1.1 proxy settings, and forwarded headers. On `NGINX_HTTP_PORT`, the apex serves `/health` via `PORTFOLIO_URL`. Other paths on the apex, its subdomains, `localhost`, and `127.0.0.1` redirect to HTTPS. For HTTPS certificate validation on loopback, the PEM certificate needs a DNS SAN for `localhost` and an IP SAN for `127.0.0.1`. Keep `default_server` and QUIC `reuseport` on the listeners in the main template.

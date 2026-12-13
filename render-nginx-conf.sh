@@ -1,7 +1,8 @@
 #!/bin/sh
 set -eu
 
-: "${PORTFOLIO_DOMAIN:?Set PORTFOLIO_DOMAIN}" \
+: "${PORTFOLIO_NAME:?Set PORTFOLIO_NAME}" \
+  "${PORTFOLIO_DOMAIN:?Set PORTFOLIO_DOMAIN}" \
   "${NGINX_SSL_CERT_PATH:?Set NGINX_SSL_CERT_PATH}" \
   "${NGINX_SSL_KEY_PATH:?Set NGINX_SSL_KEY_PATH}"
 
@@ -26,14 +27,9 @@ set -- "$template_dir"/services.d/*.conf.template
 if [ ! -e "$1" ]; then
     set --
 fi
-if [ "${PORTFOLIO_NAME+x}" = x ]; then
-    set -- "$template_dir/templates/portfolio.conf.template" "$@"
-fi
-if [ "${MCP_NAME+x}" = x ]; then
+set -- "$template_dir/templates/portfolio.conf.template" "$@"
+if [ -n "${MCP_NAME:-}" ]; then
     export NGINX_MCP_SERVER_NAMES="mcp.$PORTFOLIO_DOMAIN"
-    if [ "${PORTFOLIO_NAME+x}" != x ]; then
-        NGINX_MCP_SERVER_NAMES="$NGINX_MCP_SERVER_NAMES localhost 127.0.0.1"
-    fi
     set -- "$template_dir/templates/mcp.conf.template" "$@"
 fi
 
